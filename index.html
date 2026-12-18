@@ -50,7 +50,18 @@ async function unlock(text){
  status.textContent=''
  label.textContent='Opening portfolio…'
  try{
- const decoded=Uint8Array.from(atob(text.trim().replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+ const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0))
+ const input=text.trim()
+ let decoded
+ if(/^[A-Za-z0-9_-]{43}=?$/.test(input)){
+   decoded=bytes(input.replaceAll('-','+').replaceAll('_','/'))
+ }else{
+   const phrase=input.toLowerCase().replace(/[\s\u2010-\u2015-]+/g,' ')
+   const envelope=bytes('KXJQu3cet4iCdFYg7yGvC70bz6V4B9LAEn/k8D/K2pM1mIMCT3Jfm/4fa+XYhbwBtV0hkaBnRnebY9Jr8k7RmGLKhNGozdHrQnwQ2g==')
+   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(phrase),'PBKDF2',false,['deriveKey'])
+   const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:1200000,salt:envelope.slice(0,16)},material,{name:'AES-GCM',length:256},false,['decrypt'])
+   decoded=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:envelope.slice(16,28)},wrappingKey,envelope.slice(28)))
+ }
  if(decoded.length!==32)throw new Error('code')
  const cryptoKey=await crypto.subtle.importKey('raw',decoded,'AES-GCM',false,['decrypt'])
  decoded.fill(0)
