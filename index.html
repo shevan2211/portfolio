@@ -27,9 +27,18 @@ button{font-size:15px;font-weight:560;cursor:pointer}
 #status:not(:empty){margin-top:14px}
 .enter:disabled{opacity:.8;cursor:wait}
 </style>
-</head>
+<script>if(new URLSearchParams(location.hash.slice(1)).get('access'))document.documentElement.classList.add('direct')</script>
+<style>
+#progress{display:none}
+.direct #entry{display:none}
+.direct #progress{display:flex;gap:14px;align-items:center;margin-top:26px;padding-top:20px;border-top:1px solid #d2dfe9;color:#264767;font-size:16px}
+#progress::before{content:'';width:15px;height:15px;border:2px solid #c9dce4;border-top-color:#276887;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#progress::before{animation:none}}
+</style></head>
 <body><main>
 <div class="line"></div><h1>Evan D. Shaulson</h1><p>Research, Teaching, and Applied AI</p>
+<p id="progress" role="status">Opening portfolio…</p>
 <form id="entry">
 <label for="key">Portfolio access code</label>
 <div class="pass"><input id="key" type="password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required aria-describedby="status"><button type="button" id="show">Show</button></div>
@@ -71,13 +80,14 @@ async function unlock(text){
  const data=new Uint8Array(await r.arrayBuffer())
  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:new TextEncoder().encode(path)},cryptoKey,data.subarray(12))
  }
- const html=await new Response(new Blob([await openFile('assets/bac283de3d24d5927daf3c8c9d781af4.bin')]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+ const html=await new Response(new Blob([await openFile('assets/e4ccb715300738367e14f0b1c0d2d5d2.bin')]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
  keyBox.value=''
  window.loadPortfolioFile=openFile
  document.open()
  document.write(html)
  document.close()
  }catch(error){
+ document.documentElement.classList.remove('direct')
  status.textContent=error.message==='network'||error.name==='TypeError'?'The portfolio couldn’t load. Check your connection and try again.':'That code didn’t open the portfolio. Check the code and try again.'
  working.disabled=false;label.textContent='Open portfolio'
  keyBox.focus();keyBox.select()
